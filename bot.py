@@ -33,6 +33,7 @@ processor = MessageProcessor(storage=storage, classifier=classifier)
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     text = (
         "Привет. Я ассистент для задач, заметок, событий и напоминаний.\n"
+        "Также могу показать погоду: 'погода в Москве'.\n"
         "Отправьте сообщение в формате 'задача: ...' или используйте /help."
     )
     await update.message.reply_text(text)

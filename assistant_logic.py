@@ -5,6 +5,14 @@ from dataclasses import dataclass
 
 from responses import format_category, format_summary, saved_message
 from storage import SQLiteStorage
+from weather_service import (
+    WeatherServiceError,
+    detect_weather_intent,
+    extract_city,
+    format_weather_response,
+    get_coordinates,
+    get_weather,
+)
 
 
 @dataclass
@@ -68,6 +76,31 @@ class MessageProcessor:
         self.classifier = classifier
 
     def process(self, chat_id: int, text: str) -> str:
+        if detect_weather_intent(text):
+            city = extract_city(text)
+            if not city:
+                return (
+                    "Не удалось определить город. "
+                    "Попробуйте формат: 'погода в Москве'."
+                )
+
+            try:
+                coordinates = get_coordinates(city)
+                if coordinates is None:
+                    return f"Не удалось найти город '{city}'. Проверьте написание."
+
+                latitude = coordinates.get("latitude")
+                longitude = coordinates.get("longitude")
+                city_name = coordinates.get("city_name", city)
+
+                if latitude is None or longitude is None:
+                    return f"Не удалось получить координаты для города '{city}'."
+
+                weather_data = get_weather(float(latitude), float(longitude))
+                return format_weather_response(city_name, weather_data)
+            except WeatherServiceError as error:
+                return str(error)
+
         intent = self.classifier.classify(text)
 
         if intent.action == "empty":
